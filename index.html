@@ -837,11 +837,11 @@
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
     code: code,
-    fullName: fullName,
-    email: email,
-    phone: phone,
-    city: city,
-    bike: bike
+  fullName: document.getElementById("fullName").value.trim(),
+    email: document.getElementById("email").value.trim(),
+    phone: document.getElementById("phone").value.trim(),
+    city: document.getElementById("city").value.trim(),
+    bike: document.getElementById("bike").value.trim()
   })
 });
       form.reset();
