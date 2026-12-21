@@ -831,6 +831,19 @@
       updateCount();
       slvCode.textContent = code;
       slvBadge.classList.add("show");
+     fetch("https://script.google.com/macros/s/AKfycbxW1kPNUUkRWFYn9yOtE_o86fxArkf5AWOTeeX2aKbjGhLrDyP6DBS2M0mHvCDs0Hum/exec", {
+  method: "POST",
+  mode: "no-cors",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    code: code,
+    fullName: fullName,
+    email: email,
+    phone: phone,
+    city: city,
+    bike: bike
+  })
+});
       form.reset();
     });
 
