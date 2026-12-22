@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta name="google-site-verification" content="G0i5P7Ihp5mIEP4telNWXLC-lJT07dKJmN1kjVeyadU" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solvia Moto | Akıllı Motosiklet Kaskı, Kaza Tespit ve İnterkom</title>
+  <meta name="description" content="Solvia Moto: Akıllı motosiklet kaskı, otomatik kaza tespiti, 112 acil bildirim ve yapay zeka destekli grup interkom teknolojisi. Erken erişime katılın." />
+  <style>
+    :root {
+      --bg: #050102;
+      --red: #ff1a3c;
+      --red-glow: rgba(255, 26, 60, 0.45);
+      --cyan: #22d3ee;
+      --text: #f6f6f8;
+      --muted: #a3959a;
+      --glass: rgba(14, 4, 7, 0.74);
+      --border: rgba(255, 26, 60, 0.32);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 42%, rgba(5, 1, 2, 0.85) 100%);
+    }
+
+    /* Üst Menü */
+    .navbar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: rgba(5, 1, 2, 0.72);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid rgba(255, 26, 60, 0.18);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      font-size: 16px;
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 12px var(--red);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--text);
+    }
+
+    .nav-cta {
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--red);
+      color: #fff !important;
+      font-weight: 600 !important;
+      box-shadow: 0 0 18px var(--red-glow);
+    }
+
+    /* Canlı Motosiklet HUD Şeridi */
+    .moto-hud {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      z-index: 40;
+      display: flex;
+      gap: 14px;
+      padding: 10px 14px;
+      border-radius: 12px;
+      background: rgba(10, 3, 5, 0.78);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      letter-spacing: 0.6px;
+    }
+
+    .hud-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .hud-label {
+      color: var(--muted);
+      font-size: 9.5px;
+    }
+
+    .hud-val {
+      color: var(--text);
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .hud-val.alert {
+      color: var(--red);
+    }
+
+    /* Ana Sahneler */
+    main {
+      position: relative;
+      z-index: 10;
+    }
+
+    .scene {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 100px 20px 72px;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 780px;
+      padding: 36px 32px;
+      border-radius: 20px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65);
+    }
+
+    .scene-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+      color: var(--red);
+      background: rgba(255, 26, 60, 0.12);
+      border: 1px solid rgba(255, 26, 60, 0.3);
+      margin-bottom: 18px;
+    }
+
+    h1 {
+      font-size: clamp(32px, 6vw, 54px);
+      line-height: 1.08;
+      font-weight: 800;
+      margin-bottom: 16px;
+      letter-spacing: -0.5px;
+    }
+
+    h2 {
+      font-size: clamp(24px, 4.5vw, 36px);
+      line-height: 1.18;
+      font-weight: 800;
+      margin-bottom: 14px;
+    }
+
+    .accent {
+      color: var(--red);
+      text-shadow: 0 0 24px var(--red-glow);
+    }
+
+    .lead {
+      font-size: 16px;
+      line-height: 1.65;
+      color: #d7ced2;
+      margin-bottom: 24px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 8px;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 24px;
+      border-radius: 12px;
+      border: none;
+      background: var(--red);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      box-shadow: 0 0 24px var(--red-glow);
+      transition: transform 0.18s, filter 0.18s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.08);
+    }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 13px 22px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 14px;
+      margin-top: 18px;
+    }
+
+    .feature-item {
+      padding: 16px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 26, 60, 0.18);
+    }
+
+    .feature-item strong {
+      display: block;
+      font-size: 14.5px;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .feature-item p {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--muted);
+    }
+
+    /* Erken Erişim Formu */
+    .slv-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-top: 12px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: #e2dae0;
+    }
+
+    .field input,
+    .field select {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 26, 60, 0.28);
+      background: rgba(5, 1, 2, 0.85);
+      color: var(--text);
+      font-size: 14.5px;
+      outline: none;
+    }
+
+    .field input:focus,
+    .field select:focus {
+      border-color: var(--red);
+      box-shadow: 0 0 0 3px rgba(255, 26, 60, 0.18);
+    }
+
+    .slv-check-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin: 6px 0 8px;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+
+    .slv-check-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .slv-check-item input[type="checkbox"] {
+      margin-top: 3px;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--red);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+
+    .slv-check-item a {
+      color: var(--text);
+      text-decoration: underline;
+    }
+
+    .success-box {
+      display: none;
+      margin-top: 16px;
+      padding: 18px;
+      border-radius: 14px;
+      background: rgba(34, 211, 238, 0.08);
+      border: 1px solid rgba(34, 211, 238, 0.4);
+      text-align: center;
+    }
+
+    .success-box.show {
+      display: block;
+    }
+
+    .slv-code-badge {
+      display: inline-block;
+      margin: 10px 0;
+      padding: 8px 18px;
+      border-radius: 10px;
+      background: rgba(255, 26, 60, 0.16);
+      border: 1px solid var(--red);
+      font-family: ui-monospace, monospace;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 2px;
+      color: #fff;
+    }
+
+    /* Footer & Yasal Modallar */
+    .slv-legal-footer {
+      position: relative;
+      z-index: 10;
+      padding: 28px 16px 76px;
+      border-top: 1px solid var(--border);
+      background: rgba(10, 2, 4, 0.88);
+      backdrop-filter: blur(10px);
+      text-align: center;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .slv-legal-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+
+    .slv-legal-links button {
+      background: none;
+      border: none;
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+      text-decoration: underline;
+      padding: 4px;
+    }
+
+    .slv-legal-links button:hover {
+      color: var(--red);
+    }
+
+    .slv-legal-note {
+      max-width: 720px;
+      margin: 0 auto;
+      font-size: 12px;
+      line-height: 1.55;
+      opacity: 0.88;
+    }
+
+    .slv-modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(5, 1, 2, 0.86);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .slv-modal-backdrop.open {
+      display: flex;
+    }
+
+    .slv-modal-box {
+      width: 100%;
+      max-width: 640px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: #100407;
+      border: 1px solid rgba(255, 26, 60, 0.4);
+      border-radius: 14px;
+      padding: 22px 24px;
+      color: var(--text);
+      text-align: left;
+      box-shadow: 0 12px 40px rgba(0, 0, 0, 0.75);
+    }
+
+    .slv-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255, 26, 60, 0.25);
+    }
+
+    .slv-modal-header h3 {
+      margin: 0;
+      font-size: 18px;
+      color: var(--red);
+    }
+
+    .slv-modal-close {
+      background: none;
+      border: 1px solid rgba(255, 26, 60, 0.35);
+      color: var(--text);
+      border-radius: 8px;
+      width: 32px;
+      height: 32px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    .slv-modal-body p,
+    .slv-modal-body li {
+      font-size: 13.5px;
+      line-height: 1.6;
+      color: #d8cfd3;
+      margin-bottom: 10px;
+    }
+
+    .slv-modal-body h4 {
+      font-size: 14.5px;
+      color: var(--text);
+      margin: 14px 0 6px;
+    }
+
+    .slv-modal-body ul {
+      padding-left: 18px;
+      margin: 0 0 10px;
+    }
+
+    @media (max-width: 680px) {
+      .nav-links a:not(.nav-cta) { display: none; }
+      .card { padding: 26px 20px; }
+      .moto-hud { left: 12px; right: 12px; bottom: 10px; justify-content: space-around; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 3D Motosiklet Otoyol ve Akıllı Kask WebGL Sahnesi -->
+  <canvas id="webgl-canvas"></canvas>
+  <div class="vignette"></div>
+
+  <!-- Üst Gezinme -->
+  <header class="navbar">
+    <a href="#hero" class="brand">
+      <span class="brand-dot"></span>
+      SOLVIA MOTO
+    </a>
+    <nav class="nav-links">
+      <a href="#kaza">Kaza Tespit</a>
+      <a href="#interkom">Grup İnterkom</a>
+      <a href="#ai">AI Asistan</a>
+      <a href="#kayit" class="nav-cta">Erken Erişim</a>
+    </nav>
+  </header>
+
+  <!-- Canlı Motosiklet Telemetri HUD -->
+  <div class="moto-hud" aria-hidden="true">
+    <div class="hud-cell">
+      <span class="hud-label">HIZ</span>
+      <span class="hud-val" id="hud-speed">142 KM/H</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">YATIŞ</span>
+      <span class="hud-val" id="hud-lean">18°</span>
+    </div>
+    <div class="hud-cell">
+      <span class="hud-label">SİSTEM</span>
+      <span class="hud-val alert" id="hud-mode">SÜRÜŞ AKTİF</span>
+    </div>
+  </div>
+
+  <main>
+    <!-- SAHNE 1: HERO -->
+    <section id="hero" class="scene" data-scene="0">
+      <div class="card">
+        <div class="scene-tag">01 / YENİ NESİL MOTOSİKLET EKOSİSTEMİ</div>
+        <h1>Sürüşte <span class="accent">Yalnız Değilsin.</span><br />Akıllı Kask ve İnterkom.</h1>
+        <p class="lead">
+          Solvia Moto; yüksek hızlı sürüşlerde otomatik kaza tespiti, kesintisiz grup interkom bağlantısı ve eller serbest yapay zeka sürüş asistanını tek akıllı ekosistemde buluşturuyor.
+        </p>
+        <div class="hero-actions">
+          <a href="#kayit" class="btn-primary">Erken Erişime Katıl</a>
+          <a href="#kaza" class="btn-ghost">Teknolojiyi Keşfet</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SAHNE 2: KAZA TESPİT -->
+    <section id="kaza" class="scene" data-scene="1">
+      <div class="card">
+        <div class="scene-tag">02 / OTOMATİK KAZA TESPİT & 112</div>
+        <h2>Saniyelerin Önemli Olduğu Anda <span class="accent">Anında Müdahale</span></h2>
+        <p class="lead">
+          Çok eksenli ivmeölçer ve jiroskop verilerini analiz eden algoritma; sert darbe, savrulma ve ani yatış anomalilerini algılar. Belirlenen sürede yanıt verilmezse konum bilgini acil kişilerine iletmek üzere tasarlandı.
+        </p>
+        <div class="feature-grid">
+          <div class="feature-item">
+            <strong>Hassas Darbe Analizi</strong>
+            <p>Kasis ve sert frenleri gerçek kazalardan ayıran akıllı sensör filtreleme mimarisi.</p>
+          </div>
+          <div class="feature-item">
+            <strong>Geri Sayım İptali</strong>
+            <p>Yanlış alarmlarda kask içi sesli uyarı ve tek dokunuşla anında iptal imkânı.</p>
+          </div>
+          <div class="feature-item">
+            <strong>Canlı GPS Konumu</strong>
+            <p>Acil durum kişilerine doğrudan harita koordinatı ve sürüş durumu bildirimi.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SAHNE 3: GRUP İNTERKOM -->
+    <section id="interkom" class="scene" data-scene="2">
+      <div class="card">
+        <div class="scene-tag">03 / GRUP SÜRÜŞÜ & CANLI KONUM</div>
+        <h2>Ekibini <span class="accent">Kaybetme</span>, Sesli İletişimde Kal</h2>
+        <p class="lead">
+          Klasik Bluetooth mesafe sınırlarını aşan internet tabanlı interkom altyapısı ve canlı grup haritasıyla tüm sürüş ekibi tek ekranda, tek seste birleşir.
+        </p>
+        <div class="feature-grid">
+          <div class="feature-item">
+            <strong>Sınırsız Mesafe İnterkom</strong>
+            <p>Grup kopsa bile mobil veri üzerinden net sesli iletişim ve otomatik yeniden bağlanma.</p>
+          </div>
+          <div class="feature-item">
+            <strong>Canlı Ekip Radarı</strong>
+            <p>Öncü ve artçı sürücülerin anlık konumlarını ve mola noktalarını tek haritada gör.</p>
+          </div>
+          <div class="feature-item">
+            <strong>Rüzgar Gürültü Filtresi</strong>
+            <p>Yüksek süratte dahi kask içi sesi netleştiren yazılım tabanlı gürültü azaltma.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SAHNE 4: YAPAY ZEKA -->
+    <section id="ai" class="scene" data-scene="3">
+      <div class="card">
+        <div class="scene-tag">04 / ELLER SERBEST AI SÜRÜŞ ASİSTANI</div>
+        <h2>Gözün Yolda, <span class="accent">Kontrol Sesinde</span></h2>
+        <p class="lead">
+          Gidondan elini bırakmadan rota sor, yakıt istasyonu bul, gruba mesaj gönder veya sürüş telemetrini dinle. Solvia AI, motosiklet sürücüsünün temposuna göre tasarlandı.
+        </p>
+        <div class="feature-grid">
+          <div class="feature-item">
+            <strong>Türkçe Sesli Komut</strong>
+            <p>Kask içinden doğal konuşmayla müzik, navigasyon ve grup bildirimlerini yönet.</p>
+          </div>
+          <div class="feature-item">
+            <strong>Sürüş Özeti & Telemetri</strong>
+            <p>Rota geçmişi, ortalama hız, eğim açıları ve sürüş skorlarını uygulama içinde incele.</p>
+          </div>
+          <div class="feature-item">
+            <strong>Düşük Pil Tüketimi</strong>
+            <p>Uzun turlar için optimize edilmiş arka plan sensör ve ses yönetimi.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SAHNE 5: ERKEN ERİŞİM FORMU -->
+    <section id="kayit" class="scene" data-scene="4">
+      <div class="card">
+        <div class="scene-tag">05 / ERKEN ERİŞİM & İLK TEST GRUBU</div>
+        <h2>İlk Sürücüler Arasında <span class="accent">Yerini Al</span></h2>
+        <p class="lead">
+          Solvia Moto ilk beta test grubuna katılmak ve kişisel <strong>#SLV</strong> erken erişim kodunu oluşturmak için formu doldur.
+        </p>
+
+        <form id="slv-early-form" class="slv-form">
+          <!-- Spam bot koruması -->
+          <input type="text" id="slv-hp" name="website" style="display:none;" tabindex="-1" autocomplete="off" />
+
+          <div class="field">
+            <label for="slv-name">Ad Soyad *</label>
+            <input type="text" id="slv-name" required placeholder="Örn: Ahmet Yılmaz" />
+          </div>
+
+          <div class="field">
+            <label for="slv-email">E-posta Adresi *</label>
+            <input type="email" id="slv-email" required placeholder="ornek@eposta.com" />
+          </div>
+
+          <div class="field">
+            <label for="slv-bike">Motosiklet Tarzı (İsteğe Bağlı)</label>
+            <select id="slv-bike">
+              <option value="Belirtilmedi">Seçiniz...</option>
+              <option value="Supersport">Supersport / Racing</option>
+              <option value="Naked">Naked / Street</option>
+              <option value="Touring / Enduro">Touring / Adventure / Enduro</option>
+              <option value="Scooter / Commuter">Scooter / Şehir İçi</option>
+              <option value="Chopper / Cruiser">Chopper / Cruiser</option>
+            </select>
+          </div>
+
+          <!-- KVKK ve Duyuru Onay Kutucukları -->
+          <div class="slv-check-group">
+            <label class="slv-check-item">
+              <input type="checkbox" id="slv-kvkk-onay" required />
+              <span>
+                <a href="#" onclick="event.preventDefault(); openSlvModal('kvkk')">KVKK Aydınlatma Metni</a>'ni
+                okudum ve anladım. <strong style="color:#ff1a3c;">*</strong>
+              </span>
+            </label>
+
+            <label class="slv-check-item">
+              <input type="checkbox" id="slv-duyuru-onay" />
+              <span>
+                Solvia Moto erken erişim, test grubu ve lansman duyuruları hakkında benimle iletişime geçilmesini kabul ediyorum. (İsteğe bağlı)
+              </span>
+            </label>
+          </div>
+
+          <button type="submit" id="slv-submit-btn" class="btn-primary">
+            Erken Erişim Kodumu Oluştur
+          </button>
+        </form>
+
+        <div id="slv-success" class="success-box">
+          <div style="font-size:15px; font-weight:700;">Kaydın Alındı — İlk Test Sırasındasın!</div>
+          <div id="slv-code-output" class="slv-code-badge">#SLV-0000</div>
+          <p style="font-size:13px; color:#d8cfd3;">Bu kodu ekran görüntüsü alarak saklayabilirsin.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- YASAL ALT BİLGİ -->
+  <footer class="slv-legal-footer">
+    <div class="slv-legal-links">
+      <button type="button" onclick="openSlvModal('kvkk')">KVKK Aydınlatma Metni</button>
+      <button type="button" onclick="openSlvModal('gizlilik')">Gizlilik ve Çerez Politikası</button>
+      <button type="button" onclick="openSlvModal('kosullar')">Kullanım Koşulları & Sorumluluk Reddi</button>
+    </div>
+    <p class="slv-legal-note">
+      Solvia Moto şu an geliştirme ve erken erişim aşamasındadır; sayfadaki 3D görseller ve teknik senaryolar tanıtım amaçlıdır.<br />
+      İletişim ve veri silme talepleri: <strong>info@solviamoto.com.tr</strong> &nbsp;|&nbsp; © 2026 Solvia Moto – Yusuf Keleş
+    </p>
+  </footer>
+
+  <!-- YASAL METİN PENCERESİ (MODAL) -->
+  <div id="slv-modal" class="slv-modal-backdrop" onclick="if(event.target===this) closeSlvModal()">
+    <div class="slv-modal-box" role="dialog" aria-modal="true">
+      <div class="slv-modal-header">
+        <h3 id="slv-modal-title"></h3>
+        <button type="button" class="slv-modal-close" onclick="closeSlvModal()" aria-label="Kapat">×</button>
+      </div>
+      <div id="slv-modal-body" class="slv-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Three.js Kütüphanesi -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    /* ============================================================
+       1. 3D MOTOSİKLET GECE OTOYOLU + AKILLI KASK & VİZÖR SAHNESİ
+    ============================================================ */
+    (function initMoto3D() {
+      const canvas = document.getElementById("webgl-canvas");
+      const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setClearColor(0x050102, 1);
+
+      const scene = new THREE.Scene();
+      scene.fog = new THREE.FogExp2(0x050102, 0.032);
+
+      const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 140);
+      camera.position.set(0, 2.35, 8.2);
+
+      // Işıklar
+      const ambient = new THREE.AmbientLight(0xffffff, 0.45);
+      scene.add(ambient);
+
+      const redLight = new THREE.PointLight(0xff1a3c, 4.5, 32);
+      redLight.position.set(0, 4.5, 4);
+      scene.add(redLight);
+
+      const cyanRim = new THREE.PointLight(0x22d3ee, 2.2, 24);
+      cyanRim.position.set(-4.5, 3, -2);
+      scene.add(cyanRim);
+
+      // --- GECE OTOYOLU (ASFALT + ŞERİTLER + TÜNEL KEMERLERİ) ---
+      const roadGroup = new THREE.Group();
+      scene.add(roadGroup);
+
+      // Asfalt zemini
+      const roadGeo = new THREE.PlaneGeometry(16, 140);
+      const roadMat = new THREE.MeshStandardMaterial({
+        color: 0x0b0508,
+        roughness: 0.35,
+        metalness: 0.4
+      });
+      const roadMesh = new THREE.Mesh(roadGeo, roadMat);
+      roadMesh.rotation.x = -Math.PI / 2;
+      roadMesh.position.set(0, -1.2, -55);
+      roadGroup.add(roadMesh);
+
+      // Kırmızı yan bariyer şeritleri
+      const edgeGeo = new THREE.BoxGeometry(0.14, 0.08, 140);
+      const edgeMat = new THREE.MeshBasicMaterial({ color: 0xff1a3c });
+      const leftEdge = new THREE.Mesh(edgeGeo, edgeMat);
+      leftEdge.position.set(-5.2, -1.14, -55);
+      const rightEdge = new THREE.Mesh(edgeGeo, edgeMat);
+      rightEdge.position.set(5.2, -1.14, -55);
+      roadGroup.add(leftEdge, rightEdge);
+
+      // Akan orta kesikli yol çizgileri
+      const dashes = [];
+      const dashGeo = new THREE.BoxGeometry(0.16, 0.04, 2.4);
+      const dashMat = new THREE.MeshBasicMaterial({ color: 0xf6f6f8 });
+      for (let i = 0; i < 24; i++) {
+        const dash = new THREE.Mesh(dashGeo, dashMat);
+        dash.position.set(0, -1.16, -i * 5.5 + 8);
+        roadGroup.add(dash);
+        dashes.push(dash);
+      }
+
+      // Gece otoyol ışık kemerleri (hız tünelleri)
+      const arches = [];
+      const archGeo = new THREE.TorusGeometry(6.2, 0.055, 8, 40, Math.PI);
+      const archMat = new THREE.MeshBasicMaterial({
+        color: 0xff1a3c,
+        transparent: true,
+        opacity: 0.42
+      });
+      for (let i = 0; i < 12; i++) {
+        const arch = new THREE.Mesh(archGeo, archMat);
+        arch.position.set(0, -1.2, -i * 11 + 4);
+        roadGroup.add(arch);
+        arches.push(arch);
+      }
+
+      // --- 3D AKILLI MOTOSİKLET KASKI & VİZÖR MERKEZİ ---
+      const helmetGroup = new THREE.Group();
+      helmetGroup.position.set(0, 1.55, 0.6);
+      scene.add(helmetGroup);
+
+      // Aerodinamik Kask Kabuğu
+      const shellGeo = new THREE.SphereGeometry(1.38, 32, 24);
+      shellGeo.scale(0.95, 1.0, 1.18);
+      const shellMat = new THREE.MeshStandardMaterial({
+        color: 0x16070b,
+        metalness: 0.85,
+        roughness: 0.22
+      });
+      const shellMesh = new THREE.Mesh(shellGeo, shellMat);
+      helmetGroup.add(shellMesh);
+
+      // Teknoloji Wireframe Ağı
+      const wireMat = new THREE.MeshBasicMaterial({
+        color: 0xff1a3c,
+        wireframe: true,
+        transparent: true,
+        opacity: 0.14
+      });
+      const shellWire = new THREE.Mesh(shellGeo, wireMat);
+      shellWire.scale.set(1.02, 1.02, 1.02);
+      helmetGroup.add(shellWire);
+
+      // Parlayan Akıllı Vizör Şeridi
+      const visorGeo = new THREE.CylinderGeometry(1.36, 1.32, 0.52, 32, 1, true, -Math.PI * 0.36, Math.PI * 0.72);
+      const visorMat = new THREE.MeshBasicMaterial({
+        color: 0xff1a3c,
+        side: THREE.DoubleSide,
+        transparent: true,
+        opacity: 0.88
+      });
+      const visorMesh = new THREE.Mesh(visorGeo, visorMat);
+      visorMesh.position.set(0, 0.08, 0.22);
+      helmetGroup.add(visorMesh);
+
+      // Çene Koruma (Chin Guard) & Arka Spoiler Kanadı
+      const chinGeo = new THREE.BoxGeometry(1.25, 0.46, 0.9);
+      const chinMesh = new THREE.Mesh(chinGeo, shellMat);
+      chinMesh.position.set(0, -0.78, 0.95);
+      chinMesh.rotation.x = 0.22;
+      helmetGroup.add(chinMesh);
+
+      const spoilerGeo = new THREE.BoxGeometry(0.95, 0.14, 0.85);
+      const spoilerMat = new THREE.MeshBasicMaterial({ color: 0xff1a3c });
+      const spoilerMesh = new THREE.Mesh(spoilerGeo, spoilerMat);
+      spoilerMesh.position.set(0, 0.42, -1.35);
+      spoilerMesh.rotation.x = 0.32;
+      helmetGroup.add(spoilerMesh);
+
+      // İnterkom Yan Modülü (Sol taraf parlayan LED)
+      const intercomGeo = new THREE.BoxGeometry(0.16, 0.26, 0.56);
+      const intercomMat = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+      const intercomMesh = new THREE.Mesh(intercomGeo, intercomMat);
+      intercomMesh.position.set(-1.35, -0.18, 0.1);
+      helmetGroup.add(intercomMesh);
+
+      // Sensör / Kaza Tarama Radar Halkaları
+      const ring1Geo = new THREE.TorusGeometry(2.15, 0.025, 12, 80);
+      const ring1Mat = new THREE.MeshBasicMaterial({ color: 0xff1a3c, transparent: true, opacity: 0.55 });
+      const ring1 = new THREE.Mesh(ring1Geo, ring1Mat);
+      ring1.rotation.x = Math.PI * 0.42;
+      helmetGroup.add(ring1);
+
+      const ring2Geo = new THREE.TorusGeometry(2.55, 0.018, 12, 80);
+      const ring2Mat = new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.35 });
+      const ring2 = new THREE.Mesh(ring2Geo, ring2Mat);
+      ring2.rotation.x = Math.PI * 0.56;
+      ring2.rotation.y = 0.4;
+      helmetGroup.add(ring2);
+
+      // --- HIZ PARÇACIKLARI (GECE RÜZGAR & IŞIK İZLERİ) ---
+      const particleCount = 360;
+      const pPositions = new Float32Array(particleCount * 3);
+      for (let i = 0; i < particleCount; i++) {
+        pPositions[i * 3] = (Math.random() - 0.5) * 24;
+        pPositions[i * 3 + 1] = Math.random() * 10 - 1;
+        pPositions[i * 3 + 2] = -Math.random() * 90;
+      }
+      const pGeo = new THREE.BufferGeometry();
+      pGeo.setAttribute("position", new THREE.BufferAttribute(pPositions, 3));
+      const pMat = new THREE.PointsMaterial({
+        color: 0xff5a75,
+        size: 0.09,
+        transparent: true,
+        opacity: 0.75
+      });
+      const speedParticles = new THREE.Points(pGeo, pMat);
+      scene.add(speedParticles);
+
+      // --- SCROLL VE HUD ETKİLEŞİMİ ---
+      let scrollRatio = 0;
+      let targetMouseX = 0;
+      let currentMouseX = 0;
+
+      const hudSpeed = document.getElementById("hud-speed");
+      const hudLean = document.getElementById("hud-lean");
+      const hudMode = document.getElementById("hud-mode");
+      const sceneModes = ["SÜRÜŞ AKTİF", "KAZA SENSÖRÜ", "GRUP İNTERKOM", "AI ASİSTAN", "ERKEN ERİŞİM"];
+
+      window.addEventListener("scroll", () => {
+        const maxScroll = Math.max(1, document.body.scrollHeight - window.innerHeight);
+        scrollRatio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
+        const idx = Math.min(4, Math.floor(scrollRatio * 4.8));
+        if (hudMode) hudMode.textContent = sceneModes[idx];
+      }, { passive: true });
+
+      window.addEventListener("pointermove", (e) => {
+        targetMouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+      }, { passive: true });
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      const clock = new THREE.Clock();
+      let hudTick = 0;
+
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05);
+        const t = clock.getElapsedTime();
+
+        currentMouseX += (targetMouseX - currentMouseX) * 0.06;
+
+        // Sürüş hızı (scroll ile dinamik hızlanma)
+        const roadSpeed = 26 + Math.sin(t * 0.7) * 4 + scrollRatio * 14;
+
+        // Şeritleri ve tünelleri akıt
+        for (let i = 0; i < dashes.length; i++) {
+          dashes[i].position.z += roadSpeed * dt;
+          if (dashes[i].position.z > 10) dashes[i].position.z -= 24 * 5.5;
+        }
+        for (let i = 0; i < arches.length; i++) {
+          arches[i].position.z += roadSpeed * dt;
+          if (arches[i].position.z > 10) arches[i].position.z -= 12 * 11;
+        }
+
+        // Hız parçacıkları
+        const pos = pGeo.attributes.position.array;
+        for (let i = 0; i < particleCount; i++) {
+          pos[i * 3 + 2] += roadSpeed * 1.4 * dt;
+          if (pos[i * 3 + 2] > 10) pos[i * 3 + 2] = -85;
+        }
+        pGeo.attributes.position.needsUpdate = true;
+
+        // Viraj yatış (banking) efekti
+        const leanWave = Math.sin(t * 0.65) * 0.09 + currentMouseX * 0.08;
+        camera.rotation.z = -leanWave;
+        camera.position.x = currentMouseX * 0.9;
+        camera.position.y = 2.3 + Math.sin(t * 1.4) * 0.06 - scrollRatio * 0.45;
+        camera.lookAt(0, 1.2, -12);
+
+        // 3D Kask hareketi ve sahneye göre dönüş
+        helmetGroup.position.y = 1.55 + Math.sin(t * 1.8) * 0.12;
+        helmetGroup.rotation.y = Math.sin(t * 0.5) * 0.35 + scrollRatio * Math.PI * 1.8;
+        helmetGroup.rotation.z = leanWave * 1.2;
+
+        ring1.rotation.z = t * 0.9;
+        ring2.rotation.z = -t * 0.65;
+
+        // HUD güncelleme
+        hudTick += dt;
+        if (hudTick > 0.12) {
+          hudTick = 0;
+          const kmh = Math.round(118 + roadSpeed * 2.1 + Math.sin(t * 2) * 3);
+          const leanDeg = Math.round(Math.abs(leanWave * 175));
+          if (hudSpeed) hudSpeed.textContent = kmh + " KM/H";
+          if (hudLean) hudLean.textContent = leanDeg + "°";
+        }
+
+        renderer.render(scene, camera);
+      }
+
+      animate();
+    })();
+
+    /* ============================================================
+       2. ERKEN ERİŞİM FORMU & #SLV KOD ÜRETİCİ
+    ============================================================ */
+    // Eğer Google Apps Script Web App URL'in varsa tırnak içine yapıştır:
+    const GOOGLE_SCRIPT_URL = "";
+
+    document.getElementById("slv-early-form").addEventListener("submit", async function (e) {
+      e.preventDefault();
+      if (document.getElementById("slv-hp").value) return; // Bot koruması
+
+      const btn = document.getElementById("slv-submit-btn");
+      const name = document.getElementById("slv-name").value.trim();
+      const email = document.getElementById("slv-email").value.trim();
+      const bike = document.getElementById("slv-bike").value;
+      const duyuruOnay = document.getElementById("slv-duyuru-onay").checked ? "Evet" : "Hayir";
+
+      const code = "#SLV-" + Math.floor(1000 + Math.random() * 9000);
+      btn.disabled = true;
+      btn.textContent = "Kaydediliyor...";
+
+      if (GOOGLE_SCRIPT_URL) {
+        try {
+          await fetch(GOOGLE_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name, email, bike, duyuruOnay, code, date: new Date().toISOString() })
+          });
+        } catch (err) {
+          console.warn("Veri gönderim uyarısı:", err);
+        }
+      }
+
+      document.getElementById("slv-code-output").textContent = code;
+      document.getElementById("slv-success").classList.add("show");
+      btn.textContent = "Kayıt Tamamlandı";
+    });
+
+    /* ============================================================
+       3. KVKK, GİZLİLİK VE KULLANIM KOŞULLARI MODALI
+    ============================================================ */
+    const slvLegalTexts = {
+      kvkk: {
+        title: "KVKK Aydınlatma Metni",
+        html: `
+          <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca, Solvia Moto erken erişim web sitesi üzerinden paylaştığınız kişisel verileriniz, veri sorumlusu sıfatıyla <strong>Yusuf Keleş (Solvia Moto Proje Geliştiricisi)</strong> tarafından aşağıda belirtilen kapsamda işlenmektedir.</p>
+          <h4>1. İşlenen Kişisel Veriler</h4>
+          <p>Erken erişim formunu doldurmanız hâlinde yalnızca formda tarafınızca iletilen bilgiler (ad/soyad, e-posta adresi, motosiklet tarzı tercihi ve sistemce üretilen #SLV erken erişim kodu) işlenir.</p>
+          <h4>2. İşleme Amaçları</h4>
+          <ul>
+            <li>Erken erişim ve ilk test grubu kayıt sırasının oluşturulması,</li>
+            <li>Açık rızanız bulunması hâlinde proje gelişmeleri ve lansman duyurularının iletilmesi,</li>
+            <li>Talep ve sorularınızın yanıtlanması.</li>
+          </ul>
+          <h4>3. Saklama, Aktarım ve Güvenlik</h4>
+          <p>Kayıtlarınız üçüncü kişi veya kurumlara satılmaz ve ticari amaçla paylaşılmaz. Form kayıtları bulut tabanlı altyapı (Google hizmetleri) üzerinden tutulduğundan verileriniz yurt dışındaki güvenli sunucularda barındırılabilir. Verileriniz, erken erişim süreci tamamlandığında veya silme talebiniz üzerine imha edilir.</p>
+          <h4>4. KVKK Madde 11 Kapsamındaki Haklarınız</h4>
+          <p>Kişisel verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, düzeltilmesini veya tamamen silinmesini isteme haklarına sahipsiniz. Taleplerinizi <strong>info@solviamoto.com.tr</strong> adresine e-posta göndererek iletebilirsiniz; başvurularınız en geç 30 gün içinde sonuçlandırılır.</p>
+        `
+      },
+      gizlilik: {
+        title: "Gizlilik ve Çerez Politikası",
+        html: `
+          <p>Bu web sitesi, ziyaretçilerin gizliliğine saygı gösterir ve yalnızca erken erişim formu üzerinden kullanıcı tarafından gönüllü olarak paylaşılan verileri toplar.</p>
+          <h4>Veri Güvenliği</h4>
+          <p>Site bağlantısı HTTPS (SSL) protokolü ile şifrelenmektedir. Kişisel verilerinize yetkisiz erişimi önlemek adına erişim yalnızca proje yöneticisi ile sınırlandırılmıştır.</p>
+          <h4>Çerezler (Cookies)</h4>
+          <p>Sitemizde şu an reklam veya kullanıcı profilleme amaçlı üçüncü taraf takip çerezleri kullanılmamaktadır. İleride analitik veya pazarlama çerezleri eklenmesi hâlinde site girişinde ayrıca onayınız alınacaktır.</p>
+          <h4>İletişim</h4>
+          <p>Gizlilikle ilgili sorularınız ve kayıt silme talepleriniz için <strong>info@solviamoto.com.tr</strong> adresinden ulaşabilirsiniz.</p>
+        `
+      },
+      kosullar: {
+        title: "Kullanım Koşulları & Sorumluluk Reddi",
+        html: `
+          <h4>1. Konsept ve Prototip Bilgilendirmesi</h4>
+          <p>Solvia Moto akıllı kask, kaza algılama ve interkom projesi şu an Ar-Ge ve erken erişim aşamasındadır. Bu sitede yer alan 3D modeller, arayüzler, kaza tespiti/112 acil durum senaryoları ve teknik özellikler tanıtım amaçlıdır; nihai üründe değişiklik gösterebilir ve satış, teslimat ya da garanti taahhüdü oluşturmaz.</p>
+          <h4>2. Erken Erişim Kaydı</h4>
+          <p>Form üzerinden yapılan erken erişim başvurusu ve üretilen #SLV kodu herhangi bir ödeme yükümlülüğü veya ön sipariş sözleşmesi doğurmaz.</p>
+          <h4>3. Fikri Mülkiyet</h4>
+          <p>Sitede yer alan “Solvia Moto” adı, tasarımlar, metinler ve yazılım bileşenleri proje geliştiricisine aittir; izinsiz kopyalanamaz veya ticari amaçla kullanılamaz.</p>
+        `
+      }
+    };
+
+    function openSlvModal(key) {
+      const item = slvLegalTexts[key];
+      if (!item) return;
+      document.getElementById("slv-modal-title").textContent = item.title;
+      document.getElementById("slv-modal-body").innerHTML = item.html;
+      document.getElementById("slv-modal").classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+
+    function closeSlvModal() {
+      document.getElementById("slv-modal").classList.remove("open");
+      document.body.style.overflow = "";
+    }
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape") closeSlvModal();
+    });
+  </script>
+</body>
+</html>
