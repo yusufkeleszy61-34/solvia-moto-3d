@@ -1,0 +1,1154 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta name="google-site-verification" content="G0i5P7Ihp5mIEP4telNWXLC-lJT07dKJmN1kjVeyadU" />
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Solvia Moto — 5 Sahneli 3D WebGL Deneyimi</title>
+  <style>
+    :root {
+      --bg: #050102;
+      --red: #ff1a3c;
+      --red-glow: rgba(255, 26, 60, 0.45);
+      --text: #f6f6f8;
+      --muted: #a3959a;
+      --glass: rgba(14, 4, 7, 0.72);
+      --border: rgba(255, 26, 60, 0.32);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      overflow-x: hidden;
+      scroll-behavior: smooth;
+    }
+    #webgl-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 0;
+      pointer-events: none;
+    }
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 30%, rgba(0, 0, 0, 0.82) 100%);
+    }
+    .scanlines {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.015) 0px,
+        rgba(255, 255, 255, 0.015) 1px,
+        transparent 1px,
+        transparent 3px
+      );
+    }
+    nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 30;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 26px;
+      backdrop-filter: blur(14px);
+      background: linear-gradient(to bottom, rgba(5,1,2,0.9), transparent);
+      border-bottom: 1px solid rgba(255, 26, 60, 0.12);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      font-size: 0.92rem;
+      text-transform: uppercase;
+    }
+    .brand-dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 16px var(--red);
+      animation: pulse 1.6s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.45); opacity: 0.5; }
+    }
+    .nav-links {
+      display: flex;
+      gap: 18px;
+      font-size: 0.74rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+    .nav-links a {
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .nav-links a:hover, .nav-links a.active { color: #fff; text-shadow: 0 0 10px var(--red); }
+
+    .dots {
+      position: fixed;
+      right: 18px;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .dots a {
+      width: 10px; height: 10px;
+      transform: rotate(45deg);
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: transparent;
+      transition: all 0.25s;
+    }
+    .dots a.active {
+      background: var(--red);
+      border-color: var(--red);
+      box-shadow: 0 0 14px var(--red);
+      transform: rotate(45deg) scale(1.3);
+    }
+
+    main {
+      position: relative;
+      z-index: 10;
+    }
+    section {
+      min-height: 115vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 100px 22px 70px;
+    }
+    .panel {
+      max-width: 780px;
+      width: 100%;
+      text-align: center;
+    }
+    .scene-tag {
+      display: inline-block;
+      font-size: 0.74rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--red);
+      border: 1px solid var(--border);
+      background: rgba(255, 26, 60, 0.1);
+      padding: 6px 15px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+      backdrop-filter: blur(8px);
+    }
+    h1 {
+      font-size: clamp(2.3rem, 6.2vw, 4.6rem);
+      font-weight: 900;
+      line-height: 1.06;
+      letter-spacing: -0.02em;
+      margin-bottom: 18px;
+      text-shadow: 0 0 42px rgba(255, 26, 60, 0.42);
+    }
+    h1 span, h2 span { color: var(--red); }
+    h2 {
+      font-size: clamp(1.8rem, 4.4vw, 3.2rem);
+      font-weight: 800;
+      margin-bottom: 14px;
+      text-shadow: 0 0 28px rgba(0, 0, 0, 0.8);
+    }
+    p.lead {
+      font-size: 1.06rem;
+      color: #c9bcc0;
+      max-width: 620px;
+      margin: 0 auto 28px;
+      line-height: 1.65;
+    }
+    .glass-card {
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(18px);
+      border-radius: 20px;
+      padding: 26px;
+      box-shadow: 0 24px 68px rgba(0, 0, 0, 0.65);
+      text-align: left;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px 28px;
+      border-radius: 999px;
+      border: none;
+      font-weight: 700;
+      font-size: 0.95rem;
+      letter-spacing: 0.04em;
+      cursor: pointer;
+      transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--red);
+      color: #fff;
+      box-shadow: 0 0 26px var(--red-glow);
+    }
+    .btn-primary:hover {
+      background: #ff3856;
+      transform: translateY(-1px);
+      box-shadow: 0 0 38px rgba(255, 26, 60, 0.72);
+    }
+    .btn-ghost {
+      background: rgba(255,255,255,0.07);
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.2);
+    }
+    .btn-wa {
+      background: rgba(34, 197, 94, 0.18);
+      color: #dcfce7;
+      border: 1px solid rgba(34, 197, 94, 0.55);
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+    .metric {
+      background: rgba(0,0,0,0.48);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 12px;
+      padding: 14px;
+    }
+    .metric .label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+    }
+    .metric .val {
+      font-size: 1.38rem;
+      font-weight: 800;
+      margin-top: 4px;
+    }
+
+    .dual-pills {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .pill {
+      padding: 12px 20px;
+      border-radius: 14px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      font-size: 0.85rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+    }
+    .pill span { color: var(--red); }
+
+    .stream-legend {
+      display: flex;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.82rem;
+      background: var(--glass);
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .dot-c { width: 9px; height: 9px; border-radius: 50%; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .nav-links { display: none; }
+    }
+    label {
+      display: block;
+      font-size: 0.82rem;
+      color: #e4dce0;
+      margin-bottom: 6px;
+      font-weight: 600;
+    }
+    input[type="text"], input[type="email"], input[type="tel"] {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255,255,255,0.18);
+      background: rgba(0,0,0,0.52);
+      color: #fff;
+      font-size: 0.96rem;
+      outline: none;
+    }
+    input:focus { border-color: var(--red); }
+
+    /* KVKK & ONAY KUTULARI */
+    .legal-checks {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-top: 16px;
+      padding: 14px;
+      border-radius: 12px;
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.1);
+    }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #d6cdd0;
+      cursor: pointer;
+      margin-bottom: 0;
+      font-weight: 400;
+    }
+    .check-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      margin-top: 2px;
+      accent-color: var(--red);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check-row a {
+      color: #fff;
+      text-decoration: underline;
+      font-weight: 600;
+    }
+    .form-err {
+      display: none;
+      margin-top: 12px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(255, 26, 60, 0.16);
+      border: 1px solid rgba(255, 26, 60, 0.55);
+      color: #ffd4dc;
+      font-size: 0.84rem;
+    }
+    .form-err.show { display: block; }
+
+    .slv-badge {
+      display: none;
+      margin-top: 20px;
+      padding: 20px;
+      border-radius: 14px;
+      border: 1px solid rgba(34, 197, 94, 0.5);
+      background: rgba(20, 83, 45, 0.3);
+      text-align: center;
+    }
+    .slv-badge.show { display: block; }
+    .slv-code {
+      font-size: 1.7rem;
+      font-weight: 900;
+      letter-spacing: 0.1em;
+      color: #4ade80;
+      margin: 6px 0;
+    }
+    .admin-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    /* FOOTER & MODAL */
+    .legal-footer {
+      position: relative;
+      z-index: 15;
+      background: rgba(5,1,2,0.94);
+      border-top: 1px solid rgba(255,26,60,0.2);
+      padding: 26px 20px 38px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: var(--muted);
+    }
+    .legal-footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 12px;
+    }
+    .legal-footer-links button {
+      background: none;
+      border: none;
+      color: #f6f6f8;
+      text-decoration: underline;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+    .legal-footer-links button:hover { color: var(--red); }
+
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      background: rgba(0, 0, 0, 0.86);
+      backdrop-filter: blur(8px);
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      width: 100%;
+      max-width: 650px;
+      max-height: 82vh;
+      overflow-y: auto;
+      background: #100508;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      color: var(--text);
+      text-align: left;
+    }
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 12px;
+      margin-bottom: 14px;
+      border-bottom: 1px solid rgba(255,255,255,0.12);
+    }
+    .modal-head h3 { color: var(--red); font-size: 1.15rem; }
+    .modal-close {
+      background: none;
+      border: 1px solid rgba(255,255,255,0.2);
+      color: #fff;
+      width: 32px; height: 32px;
+      border-radius: 8px;
+      font-size: 18px;
+      cursor: pointer;
+    }
+    .modal-body p, .modal-body li {
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: #d6cdd0;
+      margin-bottom: 10px;
+    }
+    .modal-body h4 {
+      color: #fff;
+      font-size: 0.95rem;
+      margin: 14px 0 6px;
+    }
+    .modal-body ul { padding-left: 18px; margin-bottom: 10px; }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+</head>
+<body>
+  <canvas id="webgl-canvas"></canvas>
+  <div class="vignette"></div>
+  <div class="scanlines"></div>
+
+  <nav>
+    <div class="brand"><span class="brand-dot"></span> SOLVIA MOTO</div>
+    <div class="nav-links" id="navLinks">
+      <a href="#s0" class="active">00 Giriş</a>
+      <a href="#s1">01 Kaza Algılama</a>
+      <a href="#s2">02 112 GPS</a>
+      <a href="#s3">03 İnterkom</a>
+      <a href="#s4">04 Erken Erişim</a>
+    </div>
+  </nav>
+
+  <div class="dots" id="sceneDots">
+    <a href="#s0" class="active" aria-label="00 Giriş"></a>
+    <a href="#s1" aria-label="01 Kaza Algılama"></a>
+    <a href="#s2" aria-label="02 112 GPS Ağı"></a>
+    <a href="#s3" aria-label="03 Grup İnterkomu"></a>
+    <a href="#s4" aria-label="04 Erken Erişim"></a>
+  </div>
+
+  <main>
+    <!-- 00 GİRİŞ -->
+    <section id="s0">
+      <div class="panel">
+        <span class="scene-tag">00 • Akıllı Kask Teknolojisi</span>
+        <h1>Kask sadece <span>korumaz.</span><br />Hayat kurtarır.</h1>
+        <p class="lead">
+          1.500 kıvılcım ve dönen enerji çekirdeğiyle başlayan yeni nesil motosiklet güvenliği. Aşağı kaydırarak 5 sahneli 3D dünyada yolculuğa çık.
+        </p>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap;">
+          <a href="#s4" class="btn btn-primary">Erken Erişime Katıl</a>
+          <a href="https://whatsapp.com/channel/0029VbE5HfSJkK7DaHxqRy11" target="_blank" rel="noopener noreferrer" class="btn btn-wa">WhatsApp Kanalı</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01 OTONOM KAZA ALGILAMA -->
+    <section id="s1">
+      <div class="panel">
+        <span class="scene-tag">01 • Otonom Kaza Algılama</span>
+        <h2>Dalgalanan Arazi &amp; <span>112 Simülatörü</span></h2>
+        <p class="lead">
+          Yüksek darbe anında sensörler milisaniyeler içinde devreye girer. Canlı darbe simülatörünü başlatarak 10 saniyelik 112 acil durum akışını test et.
+        </p>
+        <div class="glass-card" style="text-align:center;">
+          <div class="sim-grid">
+            <div class="metric">
+              <div class="label">Darbe Kuvveti</div>
+              <div class="val" id="simG">0.4 G</div>
+            </div>
+            <div class="metric">
+              <div class="label">Sistem Durumu</div>
+              <div class="val" id="simState" style="color:#4ade80;">Normal Sürüş</div>
+            </div>
+            <div class="metric">
+              <div class="label">112 Geri Sayım</div>
+              <div class="val" id="simTimer">--</div>
+            </div>
+          </div>
+          <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px;">
+            <button type="button" class="btn btn-primary" id="simStartBtn">Darbe Simülasyonunu Başlat</button>
+            <button type="button" class="btn btn-ghost" id="simCancelBtn" style="display:none;">İyiyim — İptal Et</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02 ANLIK 112 GPS AĞI -->
+    <section id="s2">
+      <div class="panel">
+        <span class="scene-tag">02 • Anlık 112 GPS Ağı</span>
+        <h2>Lazer Koridoru &amp; <span>Çift Küre</span> Senkronizasyonu</h2>
+        <p class="lead">
+          İptal yanıtı gelmediğinde kasktaki GPS modülü ve 112 Acil Yardım ağı şifreli olarak kenetlenir, tam koordinatın anında iletilir.
+        </p>
+        <div class="dual-pills">
+          <div class="pill"><span>●</span> SOLVIA KASK SENSÖRÜ</div>
+          <div class="pill"><span>●</span> 112 ACİL GPS AĞI</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03 SINIRSIZ GRUP İNTERKOMU -->
+    <section id="s3">
+      <div class="panel">
+        <span class="scene-tag">03 • Sınırsız Grup İnterkomu</span>
+        <h2>Siber Kanyon &amp; <span>Canlı Veri Akışı</span></h2>
+        <p class="lead">
+          Yüksek hızda rüzgar gürültüsünü filtreleyen kristal netliğinde sesli iletişim ve canlı telemetri akışıyla tüm ekip aynı frekansta.
+        </p>
+        <div class="stream-legend">
+          <div class="legend-item"><span class="dot-c" style="background:#22c55e; box-shadow:0 0 8px #22c55e;"></span> Ses Kanalı Aktif</div>
+          <div class="legend-item"><span class="dot-c" style="background:#f59e0b; box-shadow:0 0 8px #f59e0b;"></span> Grup Konum Senkronu</div>
+          <div class="legend-item"><span class="dot-c" style="background:#ff1a3c; box-shadow:0 0 8px #ff1a3c;"></span> Acil Uyarı Önceliği</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 ERKEN ERİŞİM -->
+    <section id="s4">
+      <div class="panel">
+        <span class="scene-tag">04 • Kurucu Üye Kaydı</span>
+        <h2>Gümüş Monolit Önünde <span>Yerini Al</span></h2>
+        <p class="lead">İlk test grubuna katıl, adına özel #SLV kurucu üye numaranı hemen oluştur.</p>
+        <div class="glass-card">
+          <form id="waitlistForm" novalidate>
+            <input type="text" id="slvHp" style="display:none;" tabindex="-1" autocomplete="off" />
+            <div class="form-grid">
+              <div>
+                <label for="fullName">Ad Soyad *</label>
+                <input id="fullName" type="text" placeholder="Örn: Ahmet Yılmaz" required />
+              </div>
+              <div>
+                <label for="email">E-posta *</label>
+                <input id="email" type="email" placeholder="ornek@eposta.com" required />
+              </div>
+              <div>
+                <label for="phone">Telefon (WhatsApp) *</label>
+                <input id="phone" type="tel" placeholder="05XX XXX XX XX" required />
+              </div>
+              <div>
+                <label for="city">Şehir *</label>
+                <input id="city" type="text" placeholder="Örn: Çanakkale" required />
+              </div>
+            </div>
+            <div style="margin-top:14px;">
+              <label for="bike">Motosiklet Modeli (İsteğe bağlı)</label>
+              <input id="bike" type="text" placeholder="Örn: BMW S1000RR, R 1250 GS, 450SR..." />
+            </div>
+
+            <!-- ZORUNLU KVKK & GİZLİLİK ONAYLARI -->
+            <div class="legal-checks">
+              <label class="check-row">
+                <input type="checkbox" id="kvkkOnay" required />
+                <span><a href="#" data-modal="kvkk">KVKK Aydınlatma Metni</a>'ni okudum, anladım ve kişisel verilerimin belirtilen amaçlarla işlenmesini onaylıyorum. (Zorunlu) *</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="gizlilikOnay" required />
+                <span><a href="#" data-modal="gizlilik">Gizlilik ve Çerez Politikası</a> ile <a href="#" data-modal="kosullar">Kullanım Koşulları &amp; Sorumluluk Reddi</a>'ni kabul ediyorum. (Zorunlu) *</span>
+              </label>
+              <label class="check-row">
+                <input type="checkbox" id="duyuruOnay" />
+                <span>Solvia Moto erken erişim, beta test grubu ve lansman duyuruları hakkında benimle iletişime geçilmesine açık rıza veriyorum. (İsteğe bağlı)</span>
+              </label>
+            </div>
+
+            <div id="formErr" class="form-err" role="alert"></div>
+
+            <button type="submit" id="submitBtn" class="btn btn-primary" style="width:100%; margin-top:18px;">Kurucu Üye Ol</button>
+          </form>
+
+          <div id="slvBadge" class="slv-badge">
+            <div style="font-size:0.85rem; color:#bbf7d0;">Kaydın oluşturuldu — Kurucu Üye Numaran</div>
+            <div class="slv-code" id="slvCode">#SLV-0001</div>
+            <div style="font-size:0.85rem; color:#dcfce7; margin-bottom:12px;">Bilgilerin kaydedildi; #SLV kodun ve kanal bağlantısı solvia.motoo@gmail.com hattına iletildi.</div>
+            <a href="https://whatsapp.com/channel/0029VbE5HfSJkK7DaHxqRy11" target="_blank" rel="noopener noreferrer" class="btn btn-wa" style="padding:10px 20px; font-size:0.88rem;">WhatsApp Kanalına Katıl</a>
+          </div>
+
+          <div class="admin-bar">
+            <span>Toplam yerel kayıt: <strong id="entryCount" style="color:#fff;">0</strong></span>
+            <button type="button" class="btn btn-ghost" id="exportCsvBtn" style="padding:8px 14px; font-size:0.8rem;">CSV İndir</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="legal-footer">
+    <div class="legal-footer-links">
+      <button type="button" data-modal="kvkk">KVKK Aydınlatma Metni</button>
+      <button type="button" data-modal="gizlilik">Gizlilik ve Çerez Politikası</button>
+      <button type="button" data-modal="kosullar">Kullanım Koşulları &amp; Sorumluluk Reddi</button>
+      <a href="https://whatsapp.com/channel/0029VbE5HfSJkK7DaHxqRy11" target="_blank" rel="noopener noreferrer" style="color:#4ade80; text-decoration:underline;">WhatsApp Kanalı</a>
+    </div>
+    <p>
+      İletişim ve veri silme talepleri: <strong>solvia.motoo@gmail.com</strong> &nbsp;|&nbsp; © 2026 Solvia Moto — Yusuf Keleş<br />
+      Solvia Moto erken erişim ve geliştirme aşamasındadır; sayfadaki 3D görseller ve simülasyonlar tanıtım amaçlıdır.
+    </p>
+  </footer>
+
+  <!-- HUKUKİ MODAL PENCERE -->
+  <div id="legalModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle"></h3>
+        <button type="button" id="modalClose" class="modal-close" aria-label="Kapat">×</button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <script>
+    // === HUKUKİ METİNLER & MODAL YÖNETİMİ ===
+    const LEGAL_DOCS = {
+      kvkk: {
+        title: "KVKK Aydınlatma Metni",
+        html: `
+          <p>6698 sayılı Kişisel Verilerin Korunması Kanunu (“KVKK”) uyarınca, Solvia Moto erken erişim web sitesi üzerinden paylaştığınız kişisel verileriniz, veri sorumlusu sıfatıyla <strong>Yusuf Keleş (Solvia Moto Proje Geliştiricisi)</strong> tarafından aşağıda belirtilen kapsamda işlenmektedir.</p>
+          <h4>1. İşlenen Kişisel Veriler</h4>
+          <p>Ad/soyad, e-posta adresi, telefon numarası, şehir, isteğe bağlı motosiklet modeli, KVKK/gizlilik onay durumları ve sistemce üretilen #SLV kodu işlenir.</p>
+          <h4>2. İşleme Amaçları</h4>
+          <ul>
+            <li>Erken erişim ve kurucu üye test grubu kayıt sırasının oluşturulması,</li>
+            <li>Doğrulama, #SLV kodu ve Solvia Moto WhatsApp kanal bağlantısının iletilmesi,</li>
+            <li>Açık rızanız bulunması hâlinde lansman ve test duyurularının paylaşılması.</li>
+          </ul>
+          <h4>3. Saklama ve Aktarım</h4>
+          <p>Verileriniz yalnızca kayıt ve iletişim amacıyla sınırlı olarak işlenir; form iletimi <strong>solvia.motoo@gmail.com</strong> adresi (FormSubmit) ve mevcut Google Apps Script kayıt altyapısı üzerinden gerçekleştirilir. Ticari amaçla üçüncü kişilere satılmaz.</p>
+          <h4>4. KVKK Madde 11 Kapsamındaki Haklarınız</h4>
+          <p>Kişisel verilerinizin işlenip işlenmediğini öğrenme, düzeltme, silme ve itiraz etme taleplerinizi <strong>solvia.motoo@gmail.com</strong> adresine iletebilirsiniz.</p>
+        `
+      },
+      gizlilik: {
+        title: "Gizlilik ve Çerez Politikası",
+        html: `
+          <p>Bu web sitesi HTTPS üzerinden yayınlanmakta olup reklam veya davranışsal profilleme amaçlı üçüncü taraf takip çerezi kullanmaz.</p>
+          <h4>Yerel Depolama (localStorage)</h4>
+          <p>Kurucu üye sayacının ve CSV dışa aktarımının çalışması için kayıt verileri tarayıcınızda yerel olarak tutulabilir.</p>
+          <h4>İletişim</h4>
+          <p>Gizlilik ve veri silme talepleri için: <strong>solvia.motoo@gmail.com</strong></p>
+        `
+      },
+      kosullar: {
+        title: "Kullanım Koşulları &amp; Sorumluluk Reddi",
+        html: `
+          <p>Solvia Moto akıllı kask ve interkom ekosistemi şu an Ar-Ge ve erken erişim aşamasındadır.</p>
+          <ul>
+            <li>Sayfadaki 3D sahneler ve 112 darbe simülatörü tanıtım/demonstrasyon amaçlıdır.</li>
+            <li>Erken erişim kaydı ve #SLV numarası herhangi bir ödeme yükümlülüğü veya kesin teslim tarihi garantisi oluşturmaz.</li>
+          </ul>
+        `
+      }
+    };
+
+    const modalEl = document.getElementById("legalModal");
+    function openModal(key) {
+      const doc = LEGAL_DOCS[key];
+      if (!doc) return;
+      document.getElementById("modalTitle").textContent = doc.title;
+      document.getElementById("modalBody").innerHTML = doc.html;
+      modalEl.classList.add("open");
+      document.body.style.overflow = "hidden";
+    }
+    function closeModal() {
+      modalEl.classList.remove("open");
+      document.body.style.overflow = "";
+    }
+    document.addEventListener("click", (e) => {
+      const trigger = e.target.closest("[data-modal]");
+      if (trigger) {
+        e.preventDefault();
+        openModal(trigger.getAttribute("data-modal"));
+      }
+    });
+    document.getElementById("modalClose").addEventListener("click", closeModal);
+    modalEl.addEventListener("click", (e) => { if (e.target === modalEl) closeModal(); });
+    document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+
+    // === THREE.JS 5 SAHNELİ 3D DÜNYA ===
+    const canvas = document.getElementById("webgl-canvas");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050102, 0.022);
+
+    const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.1, 260);
+    camera.position.set(0, 1.5, 16);
+
+    const ambLight = new THREE.AmbientLight(0x401018, 1.4);
+    scene.add(ambLight);
+    const redLight = new THREE.PointLight(0xff1a3c, 4, 80);
+    redLight.position.set(0, 8, 10);
+    scene.add(redLight);
+    const silverLight = new THREE.PointLight(0xdbeafe, 3.5, 90);
+    silverLight.position.set(0, 12, -185);
+    scene.add(silverLight);
+
+    const s0Group = new THREE.Group();
+    const core = new THREE.Mesh(
+      new THREE.IcosahedronGeometry(3.1, 1),
+      new THREE.MeshBasicMaterial({ color: 0xff1a3c, wireframe: true, transparent: true, opacity: 0.72 })
+    );
+    s0Group.add(core);
+
+    const innerCore = new THREE.Mesh(
+      new THREE.SphereGeometry(1.7, 24, 24),
+      new THREE.MeshStandardMaterial({ color: 0x7a0516, emissive: 0xff1030, emissiveIntensity: 0.7, roughness: 0.3 })
+    );
+    s0Group.add(innerCore);
+
+    const shards = [];
+    const shardGeo = new THREE.TetrahedronGeometry(0.45, 0);
+    const shardMat = new THREE.MeshStandardMaterial({ color: 0xff2a4b, emissive: 0x550010, metalness: 0.6, roughness: 0.3 });
+    for (let i = 0; i < 42; i++) {
+      const m = new THREE.Mesh(shardGeo, shardMat);
+      const ang = Math.random() * Math.PI * 2;
+      const rad = 4.2 + Math.random() * 4.5;
+      m.position.set(Math.cos(ang) * rad, (Math.random() - 0.5) * 6, Math.sin(ang) * rad);
+      m.userData = { ang, rad, spd: 0.3 + Math.random() * 0.7, yBase: m.position.y };
+      s0Group.add(m);
+      shards.push(m);
+    }
+    scene.add(s0Group);
+
+    const sparkCount = 1500;
+    const sparkPos = new Float32Array(sparkCount * 3);
+    for (let i = 0; i < sparkCount * 3; i += 3) {
+      sparkPos[i] = (Math.random() - 0.5) * 75;
+      sparkPos[i + 1] = (Math.random() - 0.5) * 45;
+      sparkPos[i + 2] = 20 - Math.random() * 240;
+    }
+    const sparkGeo = new THREE.BufferGeometry();
+    sparkGeo.setAttribute("position", new THREE.BufferAttribute(sparkPos, 3));
+    const sparks = new THREE.Points(
+      sparkGeo,
+      new THREE.PointsMaterial({ color: 0xff2a4b, size: 0.16, transparent: true, opacity: 0.8 })
+    );
+    scene.add(sparks);
+
+    const s1Group = new THREE.Group();
+    s1Group.position.set(0, -4.5, -50);
+    const tCols = 42, tRows = 42;
+    const terrainPos = new Float32Array(tCols * tRows * 3);
+    let idx = 0;
+    for (let x = 0; x < tCols; x++) {
+      for (let z = 0; z < tRows; z++) {
+        terrainPos[idx++] = (x - tCols / 2) * 1.15;
+        terrainPos[idx++] = 0;
+        terrainPos[idx++] = (z - tRows / 2) * 1.15;
+      }
+    }
+    const terrainGeo = new THREE.BufferGeometry();
+    terrainGeo.setAttribute("position", new THREE.BufferAttribute(terrainPos, 3));
+    const terrain = new THREE.Points(
+      terrainGeo,
+      new THREE.PointsMaterial({ color: 0xff1a3c, size: 0.15, transparent: true, opacity: 0.85 })
+    );
+    s1Group.add(terrain);
+
+    const towerMat = new THREE.MeshStandardMaterial({ color: 0x160508, emissive: 0x450512, metalness: 0.7, roughness: 0.25 });
+    for (let i = 0; i < 14; i++) {
+      const h = 4 + Math.random() * 9;
+      const tMesh = new THREE.Mesh(new THREE.BoxGeometry(1.4, h, 1.4), towerMat);
+      const side = i % 2 === 0 ? -1 : 1;
+      tMesh.position.set(side * (7 + Math.random() * 10), h / 2 - 1, (Math.random() - 0.5) * 32);
+      s1Group.add(tMesh);
+    }
+    scene.add(s1Group);
+
+    const s2Group = new THREE.Group();
+    s2Group.position.set(0, 0, -100);
+    const laserMat = new THREE.MeshBasicMaterial({ color: 0xff1a3c, transparent: true, opacity: 0.65 });
+    for (let i = 0; i < 8; i++) {
+      const zOff = -18 + i * 5.2;
+      const beamL = new THREE.Mesh(new THREE.BoxGeometry(0.08, 16, 0.08), laserMat);
+      beamL.position.set(-9, 0, zOff);
+      s2Group.add(beamL);
+      const beamR = new THREE.Mesh(new THREE.BoxGeometry(0.08, 16, 0.08), laserMat);
+      beamR.position.set(9, 0, zOff);
+      s2Group.add(beamR);
+      const beamTop = new THREE.Mesh(new THREE.BoxGeometry(18, 0.06, 0.06), laserMat);
+      beamTop.position.set(0, 8, zOff);
+      s2Group.add(beamTop);
+    }
+    const sphereHelmet = new THREE.Mesh(
+      new THREE.SphereGeometry(2.8, 22, 22),
+      new THREE.MeshBasicMaterial({ color: 0xff1a3c, wireframe: true, transparent: true, opacity: 0.75 })
+    );
+    sphereHelmet.position.set(-4.2, 0.5, 0);
+    s2Group.add(sphereHelmet);
+
+    const sphere112 = new THREE.Mesh(
+      new THREE.SphereGeometry(2.8, 22, 22),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.65 })
+    );
+    sphere112.position.set(4.2, 0.5, 0);
+    s2Group.add(sphere112);
+    scene.add(s2Group);
+
+    const s3Group = new THREE.Group();
+    s3Group.position.set(0, 0, -150);
+    const wallMat = new THREE.MeshBasicMaterial({ color: 0x3b0812, wireframe: true, transparent: true, opacity: 0.45 });
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(46, 18, 18, 8), wallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-11, 0, 0);
+    s3Group.add(leftWall);
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(46, 18, 18, 8), wallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(11, 0, 0);
+    s3Group.add(rightWall);
+
+    const dataOrbs = [];
+    const orbColors = [0x22c55e, 0xf59e0b, 0xff1a3c];
+    const orbGeo = new THREE.SphereGeometry(0.32, 12, 12);
+    for (let i = 0; i < 65; i++) {
+      const orb = new THREE.Mesh(orbGeo, new THREE.MeshBasicMaterial({ color: orbColors[i % 3] }));
+      orb.position.set((Math.random() - 0.5) * 16, (Math.random() - 0.5) * 10, (Math.random() - 0.5) * 44);
+      orb.userData = { speed: 0.14 + Math.random() * 0.24 };
+      s3Group.add(orb);
+      dataOrbs.push(orb);
+    }
+    scene.add(s3Group);
+
+    const s4Group = new THREE.Group();
+    s4Group.position.set(0, 0, -195);
+    const monolith = new THREE.Mesh(
+      new THREE.BoxGeometry(4.4, 13, 1.4),
+      new THREE.MeshStandardMaterial({ color: 0xd4d8e2, metalness: 0.92, roughness: 0.18, emissive: 0x1c2029 })
+    );
+    monolith.position.set(0, -1, -8);
+    s4Group.add(monolith);
+
+    const monoRing = new THREE.Mesh(
+      new THREE.TorusGeometry(6.5, 0.06, 12, 64),
+      new THREE.MeshBasicMaterial({ color: 0xff1a3c, transparent: true, opacity: 0.55 })
+    );
+    monoRing.position.set(0, 0, -8);
+    s4Group.add(monoRing);
+    scene.add(s4Group);
+
+    let scrollProgress = 0;
+    function updateScroll() {
+      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
+      scrollProgress = maxScroll > 0 ? window.scrollY / maxScroll : 0;
+    }
+    window.addEventListener("scroll", updateScroll, { passive: true });
+    updateScroll();
+
+    const sectionIds = ["s0", "s1", "s2", "s3", "s4"];
+    const sections = sectionIds.map(id => document.getElementById(id));
+    const dots = document.querySelectorAll("#sceneDots a");
+    const navLinks = document.querySelectorAll("#navLinks a");
+
+    const obs = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const i = sections.indexOf(entry.target);
+          dots.forEach((d, idx) => d.classList.toggle("active", idx === i));
+          navLinks.forEach((n, idx) => n.classList.toggle("active", idx === i));
+        }
+      });
+    }, { threshold: 0.45 });
+    sections.forEach(s => obs.observe(s));
+
+    function animate(t) {
+      requestAnimationFrame(animate);
+      const time = t * 0.001;
+
+      core.rotation.x = time * 0.45;
+      core.rotation.y = time * 0.7;
+      innerCore.rotation.y = -time * 0.6;
+      shards.forEach((m) => {
+        const a = m.userData.ang + time * m.userData.spd * 0.4;
+        m.position.x = Math.cos(a) * m.userData.rad;
+        m.position.z = Math.sin(a) * m.userData.rad;
+        m.position.y = m.userData.yBase + Math.sin(time * 2 + a) * 0.4;
+        m.rotation.x += 0.015;
+        m.rotation.y += 0.02;
+      });
+
+      const tAttr = terrain.geometry.attributes.position;
+      for (let i = 0; i < tAttr.count; i++) {
+        const vx = tAttr.getX(i);
+        const vz = tAttr.getZ(i);
+        tAttr.setY(i, Math.sin(vx * 0.28 + time * 1.8) * Math.cos(vz * 0.28 + time * 1.4) * 1.35);
+      }
+      tAttr.needsUpdate = true;
+
+      sphereHelmet.rotation.y = time * 0.7;
+      sphereHelmet.rotation.x = time * 0.3;
+      sphere112.rotation.y = -time * 0.7;
+      sphere112.rotation.x = -time * 0.3;
+
+      dataOrbs.forEach((orb) => {
+        orb.position.z += orb.userData.speed;
+        if (orb.position.z > 22) orb.position.z = -22;
+      });
+
+      monolith.rotation.y = Math.sin(time * 0.5) * 0.25;
+      monoRing.rotation.z = time * 0.35;
+      monoRing.rotation.x = Math.sin(time * 0.4) * 0.3;
+
+      const targetZ = 16 - scrollProgress * 196;
+      const targetX = Math.sin(scrollProgress * Math.PI * 4) * 1.6;
+      const targetY = 1.5 + Math.cos(scrollProgress * Math.PI * 3) * 0.8;
+      camera.position.z += (targetZ - camera.position.z) * 0.06;
+      camera.position.x += (targetX - camera.position.x) * 0.06;
+      camera.position.y += (targetY - camera.position.y) * 0.06;
+      camera.lookAt(0, 0, camera.position.z - 18);
+
+      redLight.position.z = camera.position.z - 6;
+      renderer.render(scene, camera);
+    }
+    animate(0);
+
+    window.addEventListener("resize", () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    // === 112 DARBE SİMÜLATÖRÜ ===
+    let simInterval = null;
+    let remaining = 10;
+    const simG = document.getElementById("simG");
+    const simState = document.getElementById("simState");
+    const simTimer = document.getElementById("simTimer");
+    const simStartBtn = document.getElementById("simStartBtn");
+    const simCancelBtn = document.getElementById("simCancelBtn");
+
+    simStartBtn.addEventListener("click", () => {
+      if (simInterval) clearInterval(simInterval);
+      remaining = 10;
+      simG.textContent = "18.4 G";
+      simG.style.color = "#ff1a3c";
+      simState.textContent = "KAZA ALGILANDI";
+      simState.style.color = "#ff1a3c";
+      simTimer.textContent = remaining + " sn";
+      simCancelBtn.style.display = "inline-flex";
+      simStartBtn.style.display = "none";
+
+      simInterval = setInterval(() => {
+        remaining--;
+        if (remaining > 0) {
+          simTimer.textContent = remaining + " sn";
+        } else {
+          clearInterval(simInterval);
+          simInterval = null;
+          simTimer.textContent = "GÖNDERİLDİ";
+          simState.textContent = "112 GPS İletildi";
+          simState.style.color = "#f59e0b";
+          simCancelBtn.style.display = "none";
+          simStartBtn.style.display = "inline-flex";
+          simStartBtn.textContent = "Simülasyonu Tekrarla";
+        }
+      }, 1000);
+    });
+
+    simCancelBtn.addEventListener("click", () => {
+      if (simInterval) clearInterval(simInterval);
+      simInterval = null;
+      simG.textContent = "0.4 G";
+      simG.style.color = "#fff";
+      simState.textContent = "İptal Edildi";
+      simState.style.color = "#4ade80";
+      simTimer.textContent = "--";
+      simCancelBtn.style.display = "none";
+      simStartBtn.style.display = "inline-flex";
+      simStartBtn.textContent = "Darbe Simülasyonunu Başlat";
+    });
+
+    // === ERKEN ERİŞİM KAYIT + ZORUNLU KVKK + FORMSUBMIT + APPS SCRIPT + WHATSAPP ===
+    const TARGET_EMAIL = "solvia.motoo@gmail.com";
+    const WHATSAPP_CHANNEL_URL = "https://whatsapp.com/channel/0029VbE5HfSJkK7DaHxqRy11";
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxW1kPNUUkRWFYn9yOtE_o86fxArkf5AWOTeeX2aKbjGhLrDyP6DBS2M0mHvCDs0Hum/exec";
+    const STORAGE_KEY = "solvia_moto_5scene_waitlist_v1";
+
+    const form = document.getElementById("waitlistForm");
+    const formErr = document.getElementById("formErr");
+    const slvBadge = document.getElementById("slvBadge");
+    const slvCode = document.getElementById("slvCode");
+    const entryCount = document.getElementById("entryCount");
+    const exportCsvBtn = document.getElementById("exportCsvBtn");
+    const submitBtn = document.getElementById("submitBtn");
+
+    function getEntries() {
+      try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"); }
+      catch (e) { return []; }
+    }
+    function updateCount() {
+      entryCount.textContent = getEntries().length;
+    }
+    updateCount();
+
+    function showErr(msg) {
+      formErr.textContent = msg;
+      formErr.classList.add("show");
+    }
+    function clearErr() {
+      formErr.textContent = "";
+      formErr.classList.remove("show");
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (document.getElementById("slvHp").value) return;
+      clearErr();
+
+      const fullName = document.getElementById("fullName").value.trim();
+      const email = document.getElementById("email").value.trim();
+      const phone = document.getElementById("phone").value.trim();
+      const city = document.getElementById("city").value.trim();
+      const bike = document.getElementById("bike").value.trim();
+      const kvkkOk = document.getElementById("kvkkOnay").checked;
+      const gizlilikOk = document.getElementById("gizlilikOnay").checked;
+      const duyuruOk = document.getElementById("duyuruOnay").checked ? "Evet" : "Hayır";
+
+      if (fullName.length < 2) { showErr("Lütfen geçerli bir Ad Soyad girin."); return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { showErr("Lütfen geçerli bir e-posta adresi girin."); return; }
+      if (phone.length < 7) { showErr("Lütfen geçerli bir telefon numarası girin."); return; }
+      if (city.length < 2) { showErr("Lütfen şehir bilgisini girin."); return; }
+      if (!kvkkOk || !gizlilikOk) {
+        showErr("Devam etmek için KVKK Aydınlatma Metni ile Gizlilik ve Kullanım Koşulları kutularını onaylamalısınız.");
+        return;
+      }
+
+      const entries = getEntries();
+      const num = String(entries.length + 1).padStart(4, "0");
+      const code = "#SLV-" + num;
+      const createdAt = new Date().toLocaleString("tr-TR");
+
+      entries.unshift({ code, fullName, email, phone, city, bike, kvkk: "Onaylandı", duyuru: duyuruOk, createdAt });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+      updateCount();
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Kaydediliyor...";
+
+      // 1) Mevcut Google Apps Script'e gönder
+      try {
+        fetch(APPS_SCRIPT_URL, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code, fullName, email, phone, city, bike, kvkk: "Onaylandı", duyuru: duyuruOk })
+        });
+      } catch (_) {}
+
+      // 2) solvia.motoo@gmail.com (FormSubmit) kanalına gönder
+      try {
+        await fetch("https://formsubmit.co/ajax/" + TARGET_EMAIL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Accept": "application/json" },
+          body: JSON.stringify({
+            _subject: "Solvia Moto Yeni Kayıt: " + code,
+            _replyto: email,
+            _template: "table",
+            _autoresponse: `Merhaba ${fullName},\n\nSolvia Moto kaydınız ve KVKK onayınız alındı.\nKurucu Üye Kodunuz: ${code}\nWhatsApp Kanalı: ${WHATSAPP_CHANNEL_URL}\nİletişim: ${TARGET_EMAIL}`,
+            Kod: code,
+            Ad_Soyad: fullName,
+            Eposta: email,
+            Telefon: phone,
+            Sehir: city,
+            Motosiklet: bike || "Belirtilmedi",
+            KVKK_Gizlilik_Onayi: "Onaylandı",
+            Duyuru_Izni: duyuruOk,
+            Tarih: createdAt
+          })
+        });
+      } catch (_) {}
+
+      slvCode.textContent = code;
+      slvBadge.classList.add("show");
+      submitBtn.textContent = "Kurucu Üye Ol";
+      submitBtn.disabled = false;
+      form.reset();
+    });
+
+    exportCsvBtn.addEventListener("click", () => {
+      const entries = getEntries();
+      if (!entries.length) return;
+      const headers = ["Kod", "Ad Soyad", "E-posta", "Telefon", "Şehir", "Motosiklet", "KVKK", "Duyuru İzni", "Tarih"];
+      const lines = [
+        headers.join(","),
+        ...entries.map(e => [e.code, e.fullName, e.email, e.phone, e.city, e.bike, e.kvkk, e.duyuru, e.createdAt]
+          .map(v => '"' + String(v || "").replace(/"/g, '""') + '"').join(","))
+      ];
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "solvia_moto_kayitlar.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  </script>
+</body>
+</html>
